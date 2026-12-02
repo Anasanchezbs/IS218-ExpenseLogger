@@ -1,58 +1,50 @@
 # Expense Logger (IS218 Creative Project)
 
-A small web app where college students log their expenses and see a private monthly dashboard.
-This is a **non-game** creative project (allowed without prior approval).
+A small web app where college students sign up, log their expenses, and see a private dashboard. Non-game creative project.
 
-- **Research site:** https://anasanchezbs.github.io/IS218-ExpenseLogger/
-- **Career research site:** link will be added when the Portfolio Plan site is published
-- **Stage:** Review 1 (Plan). No app code yet; later work isn't due early.
+- **Research site and project record:** https://anasanchezbs.github.io/IS218-ExpenseLogger/
+- **Career research site:** https://anasanchezbs.github.io/is218-career-research/
+- **Portfolio:** https://anasanchezbs.github.io/portfolio/
+- **Stage:** Review 2, first working slice
 
-## Concept comparison
-| | Expense logger (chosen) | Study-session tracker |
+## Run it (no installs needed, Python 3.10+)
+```
+python3 run.py
+```
+Open http://127.0.0.1:8000. Create an account, add an expense, sign out, stop the server (Ctrl+C), start it again, and sign back in: your expense is still there (saved in `expenses.db`).
+
+## Run the tests
+```
+python3 -m unittest -v
+```
+17 tests, all passing (December 1, 2026). See [CHECKS.md](CHECKS.md).
+
+## What works now
+Sign up → sign in → log an expense (amount, date, note, category or "suggest for me") → saved → private dashboard with total and totals by category → view one expense → sign out.
+
+## How it's built
+```
+Browser (HTML forms)
+  → app/web.py        routes, forms, sign-in sessions, security token on every form
+  → app/money.py      exact money parsing with Decimal, stored as whole cents
+  → app/suggest.py    category suggester (Strategy pattern experiment)
+  → app/security.py   scrypt password hashing, session tokens
+  → app/repository.py all database queries, always filtered by the signed-in user
+  → SQLite (expenses.db): users, sessions, expenses
+```
+
+## Decisions changed since the plan
+| Plan said | Now | Why |
 |---|---|---|
-| Useful interaction | Log an expense | Log a study session |
-| Dashboard | Monthly total + totals by category | Hours per course |
-| Hard part | Exact money math, private financial data | Time zones, durations |
+| FastAPI | Python standard library web server (WSGI) | Packages couldn't be installed in the build environments; the standard library runs anywhere with zero setup. Same security rules. Moving to FastAPI later is planned. |
+| PostgreSQL NUMERIC(10,2) | SQLite, amounts stored as whole cents (499 = $4.99) | SQLite is one file with no server to install. SQLite has no exact decimal column, so cents are stored as integers and parsed with Decimal. |
+| Argon2 (pwdlib) | scrypt (Python hashlib) | Argon2 needs a package; OWASP lists scrypt as an acceptable alternative when Argon2id isn't available. |
 
-I chose the expense logger because money data gives clearer, more meaningful tests and fits my Business & Information Systems major.
+## Pattern experiment
+Simple if/elif vs. Strategy pattern for category suggestions: [PATTERN-EXPERIMENT.md](PATTERN-EXPERIMENT.md). Short version: the Strategy version first did worse (18/20) because of a filler-word bug, was fixed (20/20), and is kept only because it enables the "learn from my history" feature.
 
-## Audience
-College students on a tight budget.
-
-## Finished flow
-Account (sign up / log in) → log an expense → expense saved → private dashboard (monthly total, category totals, history) → account update (change email/password, delete account and all data).
-
-## Stack
-Python 3, FastAPI, PostgreSQL, SQLAlchemy, Pydantic, pytest, HTML templates. Docker Compose and GitHub Actions if the course uses them.
-
-## User stories
-1. As a new student, I want to create an account with my email and a password so my spending stays private.
-2. As a student, I want to log an expense (amount, category, date, note) in under 30 seconds so I keep doing it.
-3. As a student, I want my expenses saved so they're still there when I log back in.
-4. As a student, I want a dashboard with this month's total and totals by category so I can see where my money goes.
-5. As a student, I want to change my email or password, or delete my account and data, so I stay in control.
-
-## Architecture
-```
-Browser (HTML forms, dashboard)
-   → FastAPI routes (/auth, /expenses, /dashboard, /account)
-   → Services (login check, totals, CategorySuggester)
-   → PostgreSQL (users, expenses)
-```
-- Money stored as Python `Decimal` / Postgres `NUMERIC(10,2)`, never float.
-- Server takes the user from the login token and filters every query by it. Another user's expense returns 404.
-- Passwords hashed with Argon2 (`pwdlib`).
-
-## Uncertain creative experiment
-Auto-suggest a category from the expense note, using the **Strategy pattern**: a keyword-based suggester vs. a history-based suggester.
-Success check (planned): at least 15 of 20 sample expenses guessed correctly.
-
-## Planned tests
-- Student A can't read student B's expense (404)
-- Password stored as a hash, not plain text
-- $0.10 + $0.20 → dashboard shows exactly $0.30
-- Negative or zero amount rejected
-- Deleting an account deletes its expenses
+## Not done yet
+Edit/delete expenses, change password, delete account, hosting online, peer review of the running app.
 
 ## AI assistance
-Claude (Anthropic) helped draft this plan and the research site on November 12, 2026. Verification steps are listed on the research site.
+Claude (Anthropic) wrote most of this code on December 1, 2026, based on my plan and decisions. I am responsible for being able to explain it; tests and the real-server check were run and the results are in CHECKS.md.
