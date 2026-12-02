@@ -1,0 +1,1 @@
+"""Expense Logger application package."""
