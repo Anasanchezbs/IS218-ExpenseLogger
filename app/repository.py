@@ -19,11 +19,21 @@ def get_user(conn, user_id: int):
     return conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
 
 
+def update_display_name(conn, user_id: int, display_name: str) -> None:
+    conn.execute("UPDATE users SET display_name = ? WHERE id = ?", (display_name, user_id))
+    conn.commit()
+
+
+def update_password_hash(conn, user_id: int, password_hash: str) -> None:
+    conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (password_hash, user_id))
+    conn.commit()
+
+
 # ---- sessions ------------------------------------------------------------
-def create_session(conn, token_hash: str, user_id: int, csrf_token: str) -> None:
+def create_session(conn, token_hash: str, user_id: int, csrf_token: str, expires_at: int) -> None:
     conn.execute(
-        "INSERT INTO sessions (token_hash, user_id, csrf_token) VALUES (?, ?, ?)",
-        (token_hash, user_id, csrf_token),
+        "INSERT INTO sessions (token_hash, user_id, csrf_token, expires_at) VALUES (?, ?, ?, ?)",
+        (token_hash, user_id, csrf_token, expires_at),
     )
     conn.commit()
 
@@ -37,14 +47,43 @@ def delete_session(conn, token_hash: str) -> None:
     conn.commit()
 
 
-# ---- expenses ------------------------------------------------------------
-def add_expense(conn, user_id: int, amount_cents: int, category: str, spent_on: str, note: str) -> int:
-    cur = conn.execute(
-        "INSERT INTO expenses (user_id, amount_cents, category, spent_on, note) VALUES (?, ?, ?, ?, ?)",
-        (user_id, amount_cents, category, spent_on, note),
-    )
+def delete_all_sessions(conn, user_id: int) -> None:
+    """Signs the user out everywhere (used after a password change)."""
+    conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
     conn.commit()
-    return cur.lastrowid
+
+
+# ---- expenses ------------------------------------------------------------
+def add_expense(conn, user_id: int, amount_cents: int, category: str, spent_on: str, note: str,
+                request_id: str = None):
+    """Saves an expense and returns (id, created). If this user already saved this exact
+    form (same request_id), nothing new is saved and the existing id comes back with
+    created=False. The UNIQUE index in db.py makes this hold even if two copies of the
+    request arrive at the same moment."""
+    if request_id:
+        found = get_expense_by_request(conn, user_id, request_id)
+        if found:
+            return found["id"], False
+    try:
+        cur = conn.execute(
+            "INSERT INTO expenses (user_id, amount_cents, category, spent_on, note, request_id) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (user_id, amount_cents, category, spent_on, note, request_id),
+        )
+        conn.commit()
+    except sqlite3.IntegrityError:
+        conn.rollback()
+        found = get_expense_by_request(conn, user_id, request_id) if request_id else None
+        if found:
+            return found["id"], False
+        raise
+    return cur.lastrowid, True
+
+
+def get_expense_by_request(conn, user_id: int, request_id: str):
+    return conn.execute(
+        "SELECT * FROM expenses WHERE user_id = ? AND request_id = ?", (user_id, request_id)
+    ).fetchone()
 
 
 def list_expenses(conn, user_id: int):
