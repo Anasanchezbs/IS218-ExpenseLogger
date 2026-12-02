@@ -27,7 +27,8 @@ class Client:
         environ = {}
         setup_testing_defaults(environ)
         environ.update({
-            "REQUEST_METHOD": method, "PATH_INFO": path,
+            "REQUEST_METHOD": method, "PATH_INFO": path.split("?")[0],
+            "QUERY_STRING": path.split("?", 1)[1] if "?" in path else "",
             "CONTENT_LENGTH": str(len(body)), "CONTENT_TYPE": "application/x-www-form-urlencoded",
             "wsgi.input": io.BytesIO(body),
         })
@@ -67,9 +68,24 @@ class Client:
     def login(self, email="ana@example.com", password="correct-horse-1"):
         return self.post("/login", {"email": email, "password": password})
 
+    def expense_form(self, amount, note="", category="auto", spent_on="2026-11-30"):
+        """The exact fields the dashboard form would send, including its one-time request_id."""
+        page = self.get("/dashboard").text
+        csrf = re.search(r'name="csrf" value="([^"]+)"', page).group(1)
+        request_id = re.search(r'name="request_id" value="([^"]+)"', page).group(1)
+        return {"csrf": csrf, "request_id": request_id, "amount": amount, "note": note,
+                "category": category, "spent_on": spent_on}
+
     def add(self, amount, note="", category="auto", spent_on="2026-11-30"):
-        return self.post("/expenses", {"csrf": self.csrf(), "amount": amount, "note": note,
-                                       "category": category, "spent_on": spent_on})
+        return self.post("/expenses", self.expense_form(amount, note, category, spent_on))
+
+    def set_name(self, name):
+        return self.post("/account/name", {"csrf": self.csrf(), "display_name": name})
+
+    def change_password(self, current, new, confirm=None):
+        return self.post("/account/password", {"csrf": self.csrf(), "current_password": current,
+                                                "new_password": new,
+                                                "confirm_password": new if confirm is None else confirm})
 
     def logout(self):
         return self.post("/logout", {"csrf": self.csrf()})
