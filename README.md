@@ -5,7 +5,8 @@ A small web app where college students sign up, log their expenses, and see a pr
 - **Research site and project record:** https://anasanchezbs.github.io/IS218-ExpenseLogger/
 - **Career research site:** https://anasanchezbs.github.io/is218-career-research/
 - **Portfolio:** https://anasanchezbs.github.io/portfolio/
-- **Stage:** Review 2, first working slice
+- **Stage:** Integrated Build (December 1, 2026). Summary and screenshots: https://anasanchezbs.github.io/IS218-ExpenseLogger/#build
+- **Change log issue:** https://github.com/Anasanchezbs/IS218-ExpenseLogger/issues/1
 
 ## Run it (no installs needed, Python 3.10+)
 ```
@@ -17,10 +18,15 @@ Open http://127.0.0.1:8000. Create an account, add an expense, sign out, stop th
 ```
 python3 -m unittest -v
 ```
-17 tests, all passing (December 1, 2026). See [CHECKS.md](CHECKS.md).
+30 tests, all passing (December 1, 2026). See [CHECKS.md](CHECKS.md).
 
 ## What works now
-Sign up → sign in → log an expense (amount, date, note, category or "suggest for me") → saved → private dashboard with total and totals by category → view one expense → sign out.
+Sign up → sign in → log an expense (amount, date, note, category or "suggest for me") → saved on the server → private history with total and totals by category → view one expense → **account settings: change display name, change password** → sign out.
+
+- **Sign-ins expire after 7 days.** After that you're sent to sign in again.
+- **Saving the same form twice saves once.** Each form has a one-time code, so a double-click or refresh doesn't create a duplicate.
+- **Changing your password signs you out everywhere.** You sign back in with the new password.
+- **Older databases are upgraded automatically.** A database from the Review 2 version gets the new columns on startup, and no expenses are lost.
 
 ## How it's built
 ```
@@ -44,7 +50,7 @@ Browser (HTML forms)
 Simple if/elif vs. Strategy pattern for category suggestions: [PATTERN-EXPERIMENT.md](PATTERN-EXPERIMENT.md). Short version: the Strategy version first did worse (18/20) because of a filler-word bug, was fixed (20/20), and is kept only because it enables the "learn from my history" feature.
 
 ## Not done yet
-Edit/delete expenses, change password, delete account, hosting online, peer review of the running app.
+Edit/delete expenses, delete account, hosting online, peer review of the running app.
 
 ## AI assistance
-Claude (Anthropic) wrote most of this code on December 1, 2026, based on my plan and decisions. I am responsible for being able to explain it; tests and the real-server check were run and the results are in CHECKS.md.
+Claude (Anthropic) wrote most of this code (Review 2 slice and Integrated Build) on December 1, 2026, based on my plan and decisions. I am responsible for being able to explain it; tests and the real-server check were run and the results are in CHECKS.md.
