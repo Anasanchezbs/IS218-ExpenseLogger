@@ -81,12 +81,7 @@
 
 <h3>What the app does now</h3>
 <p>Sign up → sign in → log an expense → it's saved on the server (SQLite database) → <strong>private history</strong> on your dashboard (only your own expenses, with totals) → <strong>account settings</strong> to change your display name and password → sign out. Each account only ever sees its own records.</p>
-<div class="shots">
-  <figure><img src="img/dashboard.png" alt="Dashboard titled Ana's expenses with two saved expenses totaling $23.24"><figcaption>Private history: two saved expenses, total $23.24.</figcaption></figure>
-  <figure><img src="img/account.png" alt="Account settings page with display name saved message"><figcaption>Account settings: display name saved.</figcaption></figure>
-  <figure><img src="img/repeat.png" alt="Message: Already saved, so it was not added twice"><figcaption>Same form sent twice: saved once.</figcaption></figure>
-  <figure><img src="img/pw-error.png" alt="Error: Current password is incorrect"><figcaption>Password change with the wrong current password is refused.</figcaption></figure>
-</div>
+<p><strong>See the screens:</strong> <a href="screens.html">saved copies of the real pages from the test run</a>: private history (two expenses, total $23.24), the "Already saved, so it was not added twice" message, account settings with the display name saved, and a refused password change.</p>
 
 <h3>The four required checks</h3>
 <table>
@@ -99,7 +94,7 @@
 <p>Also <span class="tag observed">observed</span>: after a password change, the old password fails, the new one works, and a second signed-in "device" is signed out. A database saved by the Review 2 version opens in the new version with its expenses intact. Total: <strong>30 automated tests pass</strong>, plus a real-server run that included stopping and restarting the server.</p>
 
 <h3>How I chose to present the app</h3>
-<p><strong>Choice:</strong> it runs on your own computer with one command (<code>python3 run.py</code>), and this page shows screenshots from a real run.
+<p><strong>Choice:</strong> it runs on your own computer with one command (<code>python3 run.py</code>), and a <a href="screens.html">screens page</a> shows saved copies of the real pages from a test run.
 <span class="tag interp">Interpretation</span> For an app that stores personal spending, a local run is the safer demo: no real financial data sits on a public server, and anyone in class can run it in seconds with no installs. Putting it online would need a hosting account and HTTPS (the code already supports secure cookies), so hosting is <span class="tag planned">planned</span>, not done.</p>
 
 <h3>Outcome of my AI / design experiments</h3>

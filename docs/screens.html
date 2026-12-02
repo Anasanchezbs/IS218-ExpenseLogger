@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Expense Logger screens (Integrated Build)</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:20px;color:#1f2933}
+nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #ddd;padding-bottom:10px;margin-bottom:16px}
+form.inline{display:inline} label{display:block;margin-top:10px;font-weight:600}
+input,select{font:inherit;padding:6px 8px;width:100%;max-width:320px}
+button{font:inherit;padding:7px 14px;margin-top:12px;cursor:pointer}
+.error{background:#fde8e8;border:1px solid #f5b5b5;padding:8px 12px;border-radius:6px}
+.ok{background:#e7f6ef;border:1px solid #a9dcc4;padding:8px 12px;border-radius:6px}
+table{border-collapse:collapse;width:100%;margin-top:10px} td,th{border-bottom:1px solid #e3e3e3;padding:6px 8px;text-align:left}
+.total{font-size:1.4rem;font-weight:700}
+small{display:block;color:#52606d;margin-top:2px}
+
+body{max-width:900px}
+.note{background:#fff7e0;border:1px solid #e8cf8a;padding:10px 14px;border-radius:6px}
+.screen{margin:28px 0} .cap{font-weight:700;margin:0 0 6px}
+.frame{border:1px solid #cfd6de;border-radius:10px;padding:16px 20px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+</style></head><body>
+<h1>Expense Logger: screens from a real run</h1>
+<p class="note">These are saved copies of the app's real pages from the December 1, 2026 test run (user "Ana"). Buttons don't work here: this is a static copy on GitHub Pages. To use the app, run <code>python3 run.py</code> from the <a href="https://github.com/Anasanchezbs/IS218-ExpenseLogger">repository</a>. <a href="index.html#build">Back to the Integrated Build notes</a></p>
+<section class="screen" id="dashboard"><p class="cap">Private history: two saved expenses, total $23.24</p><div class="frame"><nav><span>Signed in as Ana</span> · <a href='#'>Dashboard</a> · <a href='#'>Account settings</a> <form onsubmit='return false' method='post' action='/logout' class='inline'><input type='hidden' name='csrf' value=''><button type='button'>Sign out</button></form></nav><h1>Ana&#x27;s expenses</h1>
+<form onsubmit='return false' method="post" action="/expenses">
+<input type="hidden" name="csrf" value="">
+<input type="hidden" name="request_id" value="">
+<label for="amount">Amount ($)</label><input id="amount" name="amount" inputmode="decimal" required placeholder="4.99" value="">
+<label for="spent_on">Date</label><input id="spent_on" name="spent_on" type="date" required value="2026-12-01">
+<label for="note">Note</label><input id="note" name="note" maxlength="200" placeholder="Chipotle lunch" value="">
+<label for="category">Category</label><select id="category" name="category"><option value='auto'>Suggest for me (from the note)</option><option>Food</option><option>Transportation</option><option>School</option><option>Housing</option><option>Entertainment</option><option>Other</option></select>
+<br><button type="button">Save expense</button></form>
+<h2>Total: <span class="total">$23.24</span></h2>
+<ul><li>Transportation: $18.25</li><li>Food: $4.99</li></ul><table><tr><th>Date</th><th>Category</th><th>Note</th><th>Amount</th></tr><tr><td>2026-11-30</td><td>Food</td><td><a href='#'>Chipotle lunch</a></td><td>$4.99</td></tr><tr><td>2026-11-29</td><td>Transportation</td><td><a href='#'>NJ Transit ticket</a></td><td>$18.25</td></tr></table></div></section><section class="screen" id="repeat"><p class="cap">Same form sent twice: saved once</p><div class="frame"><nav><span>Signed in as Ana</span> · <a href='#'>Dashboard</a> · <a href='#'>Account settings</a> <form onsubmit='return false' method='post' action='/logout' class='inline'><input type='hidden' name='csrf' value=''><button type='button'>Sign out</button></form></nav><h1>Ana&#x27;s expenses</h1><p class='ok' role='status'>Already saved, so it was not added twice. <a href='#'>View expense #1</a></p>
+<form onsubmit='return false' method="post" action="/expenses">
+<input type="hidden" name="csrf" value="">
+<input type="hidden" name="request_id" value="">
+<label for="amount">Amount ($)</label><input id="amount" name="amount" inputmode="decimal" required placeholder="4.99" value="">
+<label for="spent_on">Date</label><input id="spent_on" name="spent_on" type="date" required value="2026-12-01">
+<label for="note">Note</label><input id="note" name="note" maxlength="200" placeholder="Chipotle lunch" value="">
+<label for="category">Category</label><select id="category" name="category"><option value='auto'>Suggest for me (from the note)</option><option>Food</option><option>Transportation</option><option>School</option><option>Housing</option><option>Entertainment</option><option>Other</option></select>
+<br><button type="button">Save expense</button></form>
+<h2>Total: <span class="total">$4.99</span></h2>
+<ul><li>Food: $4.99</li></ul><table><tr><th>Date</th><th>Category</th><th>Note</th><th>Amount</th></tr><tr><td>2026-11-30</td><td>Food</td><td><a href='#'>Chipotle lunch</a></td><td>$4.99</td></tr></table></div></section><section class="screen" id="account"><p class="cap">Account settings: display name saved</p><div class="frame"><nav><span>Signed in as Ana</span> · <a href='#'>Dashboard</a> · <a href='#'>Account settings</a> <form onsubmit='return false' method='post' action='/logout' class='inline'><input type='hidden' name='csrf' value=''><button type='button'>Sign out</button></form></nav><h1>Account settings</h1>
+<p>Email: <strong>ana@example.com</strong></p>
+<h2>Display name</h2><p class='ok' role='status'>Display name saved.</p>
+<form onsubmit='return false' method="post" action="/account/name">
+<input type="hidden" name="csrf" value="">
+<label for="display_name">Display name</label>
+<input id="display_name" name="display_name" maxlength="40" required value="Ana">
+<small>Shown at the top of your pages instead of your email. Up to 40 characters.</small>
+<br><button type="button">Save name</button></form>
+<h2>Change password</h2>
+<form onsubmit='return false' method="post" action="/account/password">
+<input type="hidden" name="csrf" value="">
+<label for="current_password">Current password</label><input id="current_password" name="current_password" type="password" required>
+<label for="new_password">New password</label><input id="new_password" name="new_password" type="password" required>
+<small>At least 8 characters. Changing it signs you out everywhere.</small>
+<label for="confirm_password">Confirm new password</label><input id="confirm_password" name="confirm_password" type="password" required>
+<br><button type="button">Change password</button></form></div></section><section class="screen" id="pw-error"><p class="cap">Password change with the wrong current password is refused</p><div class="frame"><nav><span>Signed in as Ana</span> · <a href='#'>Dashboard</a> · <a href='#'>Account settings</a> <form onsubmit='return false' method='post' action='/logout' class='inline'><input type='hidden' name='csrf' value=''><button type='button'>Sign out</button></form></nav><h1>Account settings</h1>
+<p>Email: <strong>ana@example.com</strong></p>
+<h2>Display name</h2>
+<form onsubmit='return false' method="post" action="/account/name">
+<input type="hidden" name="csrf" value="">
+<label for="display_name">Display name</label>
+<input id="display_name" name="display_name" maxlength="40" required value="Ana">
+<small>Shown at the top of your pages instead of your email. Up to 40 characters.</small>
+<br><button type="button">Save name</button></form>
+<h2>Change password</h2><p class='error' role='alert'>Current password is incorrect.</p>
+<form onsubmit='return false' method="post" action="/account/password">
+<input type="hidden" name="csrf" value="">
+<label for="current_password">Current password</label><input id="current_password" name="current_password" type="password" required>
+<label for="new_password">New password</label><input id="new_password" name="new_password" type="password" required>
+<small>At least 8 characters. Changing it signs you out everywhere.</small>
+<label for="confirm_password">Confirm new password</label><input id="confirm_password" name="confirm_password" type="password" required>
+<br><button type="button">Change password</button></form></div></section>
+</body></html>
