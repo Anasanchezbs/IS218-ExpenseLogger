@@ -1,0 +1,243 @@
+"""The web app: a small WSGI application built with the Python standard library.
+
+Flow: sign up / sign in -> log an expense -> it's saved -> private dashboard -> sign out.
+"""
+import datetime
+import html
+import re
+import sqlite3
+from http.cookies import SimpleCookie
+from urllib.parse import parse_qs
+
+from . import repository as repo
+from .db import connect, init_db
+from .money import InvalidAmount, format_cents, parse_amount_to_cents
+from .security import hash_password, new_token, token_hash, verify_password
+from .suggest import CATEGORIES, ChainSuggester, HistorySuggester, KeywordSuggester
+
+COOKIE = "session"
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+MAX_NOTE = 200
+
+
+class Response:
+    def __init__(self, body="", status="200 OK", headers=None):
+        self.body, self.status = body, status
+        self.headers = headers or [("Content-Type", "text/html; charset=utf-8")]
+
+
+def redirect(location, extra_headers=None):
+    return Response("", "303 See Other", [("Location", location)] + (extra_headers or []))
+
+
+def not_found():
+    return Response(page("Not found", "<h1>Not found</h1><p><a href='/dashboard'>Back to dashboard</a></p>"),
+                    "404 Not Found")
+
+
+def e(text) -> str:
+    """Escape anything from users before putting it in HTML."""
+    return html.escape(str(text), quote=True)
+
+
+def page(title, body, user_email=None, csrf=None):
+    nav = ""
+    if user_email:
+        nav = (f"<nav><span>Signed in as {e(user_email)}</span> · <a href='/dashboard'>Dashboard</a> "
+               f"<form method='post' action='/logout' class='inline'><input type='hidden' name='csrf' value='{e(csrf)}'>"
+               f"<button type='submit'>Sign out</button></form></nav>")
+    return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>{e(title)} · Expense Logger</title>
+<style>
+body{{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:20px;color:#1f2933}}
+nav{{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #ddd;padding-bottom:10px;margin-bottom:16px}}
+form.inline{{display:inline}} label{{display:block;margin-top:10px;font-weight:600}}
+input,select{{font:inherit;padding:6px 8px;width:100%;max-width:320px}}
+button{{font:inherit;padding:7px 14px;margin-top:12px;cursor:pointer}}
+.error{{background:#fde8e8;border:1px solid #f5b5b5;padding:8px 12px;border-radius:6px}}
+.ok{{background:#e7f6ef;border:1px solid #a9dcc4;padding:8px 12px;border-radius:6px}}
+table{{border-collapse:collapse;width:100%;margin-top:10px}} td,th{{border-bottom:1px solid #e3e3e3;padding:6px 8px;text-align:left}}
+.total{{font-size:1.4rem;font-weight:700}}
+</style></head><body>{nav}{body}</body></html>"""
+
+
+class App:
+    """A WSGI application. `db_path` is the SQLite file that stores everything."""
+
+    def __init__(self, db_path="expenses.db", secure_cookies=False):
+        self.db_path = db_path
+        self.secure_cookies = secure_cookies
+        init_db(db_path)
+
+    # ---- WSGI entry point ----
+    def __call__(self, environ, start_response):
+        conn = connect(self.db_path)
+        try:
+            resp = self.route(conn, environ)
+        finally:
+            conn.close()
+        headers = resp.headers + [("X-Content-Type-Options", "nosniff"), ("X-Frame-Options", "DENY")]
+        start_response(resp.status, headers)
+        return [resp.body.encode("utf-8")]
+
+    # ---- helpers ----
+    @staticmethod
+    def form(environ):
+        try:
+            size = int(environ.get("CONTENT_LENGTH") or 0)
+        except ValueError:
+            size = 0
+        raw = environ["wsgi.input"].read(size).decode("utf-8") if size else ""
+        return {k: v[0] for k, v in parse_qs(raw, keep_blank_values=True).items()}
+
+    def current_session(self, conn, environ):
+        cookie = SimpleCookie(environ.get("HTTP_COOKIE", ""))
+        if COOKIE not in cookie:
+            return None, None
+        session = repo.get_session(conn, token_hash(cookie[COOKIE].value))
+        if not session:
+            return None, None
+        return session, repo.get_user(conn, session["user_id"])
+
+    def session_cookie(self, token, max_age=None):
+        parts = [f"{COOKIE}={token}", "Path=/", "HttpOnly", "SameSite=Lax"]
+        if max_age is not None:
+            parts.append(f"Max-Age={max_age}")
+        if self.secure_cookies:
+            parts.append("Secure")
+        return ("Set-Cookie", "; ".join(parts))
+
+    def start_session(self, conn, user_id):
+        token = new_token()
+        repo.create_session(conn, token_hash(token), user_id, new_token())
+        return self.session_cookie(token)
+
+    # ---- routing ----
+    def route(self, conn, environ):
+        method, path = environ["REQUEST_METHOD"], environ.get("PATH_INFO", "/")
+        session, user = self.current_session(conn, environ)
+
+        if path == "/":
+            return redirect("/dashboard" if user else "/login")
+        if path == "/signup":
+            return self.signup(conn, environ) if method == "POST" else Response(self.auth_page("signup"))
+        if path == "/login":
+            return self.login(conn, environ) if method == "POST" else Response(self.auth_page("login"))
+
+        # Everything below requires a signed-in user.
+        if not user:
+            return redirect("/login")
+        if path == "/logout" and method == "POST":
+            return self.logout(conn, environ, session)
+        if path == "/dashboard" and method == "GET":
+            return Response(self.dashboard(conn, user, session))
+        if path == "/expenses" and method == "POST":
+            return self.add_expense(conn, environ, user, session)
+        m = re.fullmatch(r"/expenses/(\d+)", path)
+        if m and method == "GET":
+            return self.expense_detail(conn, user, session, int(m.group(1)))
+        return not_found()
+
+    # ---- account pages ----
+    def auth_page(self, kind, error="", email=""):
+        title = "Create an account" if kind == "signup" else "Sign in"
+        other = ("<p>Already have an account? <a href='/login'>Sign in</a></p>" if kind == "signup"
+                 else "<p>New here? <a href='/signup'>Create an account</a></p>")
+        err = f"<p class='error' role='alert'>{e(error)}</p>" if error else ""
+        hint = "<small>At least 8 characters.</small>" if kind == "signup" else ""
+        return page(title, f"""<h1>{title}</h1>{err}
+<form method="post" action="/{kind}">
+<label for="email">Email</label><input id="email" name="email" type="email" required value="{e(email)}">
+<label for="password">Password</label><input id="password" name="password" type="password" required>{hint}
+<br><button type="submit">{title}</button></form>{other}""")
+
+    def signup(self, conn, environ):
+        f = self.form(environ)
+        email, password = f.get("email", "").strip().lower(), f.get("password", "")
+        if not EMAIL_RE.match(email):
+            return Response(self.auth_page("signup", "Enter a valid email address.", email), "400 Bad Request")
+        if len(password) < 8:
+            return Response(self.auth_page("signup", "Password must be at least 8 characters.", email), "400 Bad Request")
+        try:
+            user_id = repo.create_user(conn, email, hash_password(password))
+        except sqlite3.IntegrityError:
+            return Response(self.auth_page("signup", "An account with that email already exists.", email), "400 Bad Request")
+        return redirect("/dashboard", [self.start_session(conn, user_id)])
+
+    def login(self, conn, environ):
+        f = self.form(environ)
+        email, password = f.get("email", "").strip().lower(), f.get("password", "")
+        user = repo.get_user_by_email(conn, email)
+        if not user or not verify_password(password, user["password_hash"]):
+            # Same message either way, so the page doesn't reveal which emails have accounts.
+            return Response(self.auth_page("login", "Email or password is incorrect.", email), "401 Unauthorized")
+        return redirect("/dashboard", [self.start_session(conn, user["id"])])
+
+    def logout(self, conn, environ, session):
+        if self.form(environ).get("csrf") != session["csrf_token"]:
+            return Response(page("Error", "<p class='error'>Request could not be verified.</p>"), "403 Forbidden")
+        repo.delete_session(conn, session["token_hash"])
+        return redirect("/login", [self.session_cookie("", max_age=0)])
+
+    # ---- expenses ----
+    def dashboard(self, conn, user, session, error="", saved_id=None, values=None):
+        values = values or {}
+        rows = repo.list_expenses(conn, user["id"])
+        total = repo.total_cents(conn, user["id"])
+        by_cat = repo.totals_by_category(conn, user["id"])
+        today = datetime.date.today().isoformat()
+        err = f"<p class='error' role='alert'>{e(error)}</p>" if error else ""
+        ok = (f"<p class='ok' role='status'>Saved. <a href='/expenses/{saved_id}'>View expense #{saved_id}</a></p>"
+              if saved_id else "")
+        options = "<option value='auto'>Suggest for me (from the note)</option>" + "".join(
+            f"<option{' selected' if values.get('category') == c else ''}>{c}</option>" for c in CATEGORIES)
+        table = "<p>No expenses yet. Add your first one above.</p>"
+        if rows:
+            table = "<table><tr><th>Date</th><th>Category</th><th>Note</th><th>Amount</th></tr>" + "".join(
+                f"<tr><td>{e(r['spent_on'])}</td><td>{e(r['category'])}</td>"
+                f"<td><a href='/expenses/{r['id']}'>{e(r['note']) or '(no note)'}</a></td>"
+                f"<td>{format_cents(r['amount_cents'])}</td></tr>" for r in rows) + "</table>"
+        cats = "".join(f"<li>{e(c['category'])}: {format_cents(c['cents'])}</li>" for c in by_cat)
+        body = f"""<h1>My expenses</h1>{err}{ok}
+<form method="post" action="/expenses">
+<input type="hidden" name="csrf" value="{e(session['csrf_token'])}">
+<label for="amount">Amount ($)</label><input id="amount" name="amount" inputmode="decimal" required placeholder="4.99" value="{e(values.get('amount', ''))}">
+<label for="spent_on">Date</label><input id="spent_on" name="spent_on" type="date" required value="{e(values.get('spent_on', today))}">
+<label for="note">Note</label><input id="note" name="note" maxlength="{MAX_NOTE}" placeholder="Chipotle lunch" value="{e(values.get('note', ''))}">
+<label for="category">Category</label><select id="category" name="category">{options}</select>
+<br><button type="submit">Save expense</button></form>
+<h2>Total: <span class="total">{format_cents(total)}</span></h2>
+<ul>{cats}</ul>{table}"""
+        return page("Dashboard", body, user["email"], session["csrf_token"])
+
+    def add_expense(self, conn, environ, user, session):
+        f = self.form(environ)
+        if f.get("csrf") != session["csrf_token"]:
+            return Response(page("Error", "<p class='error'>Request could not be verified.</p>"), "403 Forbidden")
+        note = f.get("note", "").strip()[:MAX_NOTE]
+        try:
+            cents = parse_amount_to_cents(f.get("amount", ""))
+            spent_on = datetime.date.fromisoformat(f.get("spent_on", "")).isoformat()
+        except InvalidAmount as ex:
+            return Response(self.dashboard(conn, user, session, str(ex), values=f), "400 Bad Request")
+        except ValueError:
+            return Response(self.dashboard(conn, user, session, "Enter a valid date.", values=f), "400 Bad Request")
+        category = f.get("category", "auto")
+        if category == "auto":
+            suggester = ChainSuggester(HistorySuggester(repo.notes_with_categories(conn, user["id"])), KeywordSuggester())
+            category = suggester.suggest(note)
+        elif category not in CATEGORIES:
+            return Response(self.dashboard(conn, user, session, "Choose a category from the list.", values=f), "400 Bad Request")
+        expense_id = repo.add_expense(conn, user["id"], cents, category, spent_on, note)
+        return Response(self.dashboard(conn, user, session, saved_id=expense_id))
+
+    def expense_detail(self, conn, user, session, expense_id):
+        row = repo.get_expense(conn, user["id"], expense_id)
+        if not row:  # missing OR someone else's: same 404, so ids can't be probed
+            return not_found()
+        body = f"""<h1>Expense #{row['id']}</h1>
+<p class="total">{format_cents(row['amount_cents'])}</p>
+<p><strong>Category:</strong> {e(row['category'])}<br><strong>Date:</strong> {e(row['spent_on'])}<br>
+<strong>Note:</strong> {e(row['note']) or '(none)'}<br><strong>Saved:</strong> {e(row['created_at'])} UTC</p>
+<p><a href="/dashboard">Back to dashboard</a></p>"""
+        return Response(page(f"Expense #{row['id']}", body, user["email"], session["csrf_token"]))
