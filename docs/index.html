@@ -26,6 +26,9 @@
   .fact { color:#1d4f91; } .interp { color:#6a3d9a; } .assume { color: var(--warn); }
   .box { background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:14px 18px; margin:14px 0; }
   pre { background:#111827; color:#e5e7eb; padding:14px; border-radius:8px; overflow-x:auto; font-size:.88rem; }
+  figure { margin:14px 0; } figure img { max-width:100%; border:1px solid var(--line); border-radius:8px; }
+  figcaption { color:var(--muted); font-size:.88rem; }
+  .shots { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
   .arch { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:16px 0; }
   .node { border:2px solid var(--accent); border-radius:8px; padding:10px 12px; background:#fff; min-width:150px; font-size:.9rem; }
   .node b { display:block; }
@@ -37,8 +40,9 @@
 <header>
   <div class="wrap">
     <h1>Expense Logger — Research Notes</h1>
-    <p class="sub">IS218 Creative Project · Review 1 (Plan) · Ana Sanchez · Last updated December 1, 2026</p>
+    <p class="sub">IS218 Creative Project · Integrated Build · Ana Sanchez · Last updated December 1, 2026</p>
     <nav>
+      <a href="#build"><strong>Integrated Build</strong></a>
       <a href="#slice">Review 2: working slice</a>
       <a href="#question">Question</a>
       <a href="#concepts">Concepts</a>
@@ -64,6 +68,53 @@
   Code repository: <a href="https://github.com/Anasanchezbs/IS218-ExpenseLogger">github.com/Anasanchezbs/IS218-ExpenseLogger</a> ·
   My career research site: <a href="https://anasanchezbs.github.io/is218-career-research/">Career research notes</a> · Portfolio: <a href="https://anasanchezbs.github.io/portfolio/">anasanchezbs.github.io/portfolio</a>
 </div>
+
+<h2 id="build">Integrated Build (December 1, 2026)</h2>
+<div class="box">
+  <strong>Everything for this checkpoint in one place:</strong><br>
+  App + repository: <a href="https://github.com/Anasanchezbs/IS218-ExpenseLogger">github.com/Anasanchezbs/IS218-ExpenseLogger</a> (run with <code>python3 run.py</code>) ·
+  Checks: <a href="https://github.com/Anasanchezbs/IS218-ExpenseLogger/blob/main/CHECKS.md">CHECKS.md</a> ·
+  Tests: <a href="https://github.com/Anasanchezbs/IS218-ExpenseLogger/blob/main/tests/test_integrated.py">tests/test_integrated.py</a> ·
+  Issue with what changed, what I checked and what's next: <a href="https://github.com/Anasanchezbs/IS218-ExpenseLogger/issues/1">issue #1</a> ·
+  Career research site: <a href="https://anasanchezbs.github.io/is218-career-research/">Career research notes</a>
+</div>
+
+<h3>What the app does now</h3>
+<p>Sign up → sign in → log an expense → it's saved on the server (SQLite database) → <strong>private history</strong> on your dashboard (only your own expenses, with totals) → <strong>account settings</strong> to change your display name and password → sign out. Each account only ever sees its own records.</p>
+<div class="shots">
+  <figure><img src="img/dashboard.png" alt="Dashboard titled Ana's expenses with two saved expenses totaling $23.24"><figcaption>Private history: two saved expenses, total $23.24.</figcaption></figure>
+  <figure><img src="img/account.png" alt="Account settings page with display name saved message"><figcaption>Account settings: display name saved.</figcaption></figure>
+  <figure><img src="img/repeat.png" alt="Message: Already saved, so it was not added twice"><figcaption>Same form sent twice: saved once.</figcaption></figure>
+  <figure><img src="img/pw-error.png" alt="Error: Current password is incorrect"><figcaption>Password change with the wrong current password is refused.</figcaption></figure>
+</div>
+
+<h3>The four required checks</h3>
+<table>
+  <tr><th>Check</th><th>What happened</th><th>Status</th></tr>
+  <tr><td>Wrong password</td><td>Sign-in refused (401) with "Email or password is incorrect." which doesn't reveal whether the email exists. Changing the password also requires the current one: a wrong current password is refused and nothing changes.</td><td><span class="tag observed">observed</span> tests + real server</td></tr>
+  <tr><td>Second user's access</td><td>Bo signs up and opens Ana's expense #1: "Not found" (404), and his dashboard says "No expenses yet." Bo reusing Ana's one-time form code creates Bo's own expense and never touches Ana's.</td><td><span class="tag observed">observed</span> tests + real server</td></tr>
+  <tr><td>Expired session</td><td>A sign-in lasts 7 days. One minute before, the dashboard opens; one minute after, you're sent to sign in with "Your sign-in expired," the old session is deleted, and a form left open from before can't save.</td><td><span class="tag observed">observed</span> in automated tests with a simulated clock. <span class="tag planned">planned</span>: waiting out a real expiry on the running server.</td></tr>
+  <tr><td>Repeated request to save the same result</td><td>Each form carries a one-time code. Sending the same form twice (double-click, refresh, retry) shows "Already saved, so it was not added twice." The total stays $4.99, not $9.98. Two <em>separate</em> forms with the same values still save twice, because buying the same coffee twice is real.</td><td><span class="tag observed">observed</span> tests + real server. <span class="tag planned">planned</span>: two copies arriving at the exact same instant (the database's unique rule should block it, but I haven't forced that timing).</td></tr>
+</table>
+<p>Also <span class="tag observed">observed</span>: after a password change, the old password fails, the new one works, and a second signed-in "device" is signed out. A database saved by the Review 2 version opens in the new version with its expenses intact. Total: <strong>30 automated tests pass</strong>, plus a real-server run that included stopping and restarting the server.</p>
+
+<h3>How I chose to present the app</h3>
+<p><strong>Choice:</strong> it runs on your own computer with one command (<code>python3 run.py</code>), and this page shows screenshots from a real run.
+<span class="tag interp">Interpretation</span> For an app that stores personal spending, a local run is the safer demo: no real financial data sits on a public server, and anyone in class can run it in seconds with no installs. Putting it online would need a hosting account and HTTPS (the code already supports secure cookies), so hosting is <span class="tag planned">planned</span>, not done.</p>
+
+<h3>Outcome of my AI / design experiments</h3>
+<ul>
+  <li><strong>Pattern experiment (Strategy vs. simple if/else):</strong> run 1 the Strategy version scored 18/20 vs. 20/20 because the filler word "for" caused false matches; after the fix both scored 20/20. <span class="tag interp">Interpretation</span> I keep Strategy only because it adds "learn from my past choices." Details in <a href="https://github.com/Anasanchezbs/IS218-ExpenseLogger/blob/main/PATTERN-EXPERIMENT.md">PATTERN-EXPERIMENT.md</a>.</li>
+  <li><strong>Repeated-save design:</strong> I compared (a) blocking an expense with the same amount, note and date as the last one, and (b) a one-time code per form. Option (a) would wrongly block two real identical purchases, so I chose (b), and a test proves two separate identical expenses still save.</li>
+  <li><strong>AI-written code needs checking:</strong> Claude (Anthropic) wrote most of this build's code. My expiry test failed on the first run. The cause was in the AI-written test helper, which ignored the part of the address after "?", not in the app. It was fixed and re-run, and then all 30 passed <span class="tag observed">observed</span>. <span class="tag interp">Interpretation</span> Tests caught a mistake a quick read would have missed.</li>
+</ul>
+
+<h3>Still planned</h3>
+<ul>
+  <li>A classmate runs the app without help and records anything confusing as an issue; I respond and they retry <span class="tag planned">planned</span></li>
+  <li>Real-time expiry and same-instant duplicate saves (above) <span class="tag planned">planned</span></li>
+  <li>Edit/delete expenses, delete account, hosting online <span class="tag planned">planned</span></li>
+</ul>
 
 <h2 id="slice">Review 2: first working slice (December 1, 2026)</h2>
 <p><strong>What works now:</strong> sign up → sign in → log an expense (amount, date, note, category or "suggest for me") → saved → private dashboard with totals → sign out. Run it with <code>python3 run.py</code>; no installs needed. Code: <a href="https://github.com/Anasanchezbs/IS218-ExpenseLogger">repository</a> · full checks: <a href="https://github.com/Anasanchezbs/IS218-ExpenseLogger/blob/main/CHECKS.md">CHECKS.md</a> · pattern experiment: <a href="https://github.com/Anasanchezbs/IS218-ExpenseLogger/blob/main/PATTERN-EXPERIMENT.md">PATTERN-EXPERIMENT.md</a></p>
