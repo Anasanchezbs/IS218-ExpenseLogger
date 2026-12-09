@@ -1,11 +1,14 @@
 # Expense Logger (IS218 Creative Project)
 
+[![tests](https://github.com/Anasanchezbs/IS218-ExpenseLogger/actions/workflows/tests.yml/badge.svg)](https://github.com/Anasanchezbs/IS218-ExpenseLogger/actions/workflows/tests.yml)
+
 A small web app where college students sign up, log their expenses, and see a private dashboard. Non-game creative project.
 
 - **Research site and project record:** https://anasanchezbs.github.io/IS218-ExpenseLogger/
 - **Career research site:** https://anasanchezbs.github.io/is218-career-research/
 - **Portfolio:** https://anasanchezbs.github.io/portfolio/
-- **Stage:** Integrated Build (December 1, 2026). Summary and screenshots: https://anasanchezbs.github.io/IS218-ExpenseLogger/#build
+- **Stage:** Improve and Hand Off (December 8, 2026): https://anasanchezbs.github.io/IS218-ExpenseLogger/#handoff
+- **Earlier stage:** Integrated Build (December 1, 2026): https://anasanchezbs.github.io/IS218-ExpenseLogger/#build
 - **Change log issue:** https://github.com/Anasanchezbs/IS218-ExpenseLogger/issues/1
 
 ## Run it (no installs needed, Python 3.10+)
@@ -19,6 +22,8 @@ Open http://127.0.0.1:8000. Create an account, add an expense, sign out, stop th
 python3 -m unittest -v
 ```
 30 tests, all passing (December 1, 2026). See [CHECKS.md](CHECKS.md).
+
+**Automated checks (CI):** GitHub Actions runs all tests on every push, on Python 3.10 and 3.12 ([workflow file](.github/workflows/tests.yml)). First run passed on December 8, 2026.
 
 ## What works now
 Sign up → sign in → log an expense (amount, date, note, category or "suggest for me") → saved on the server → private history with total and totals by category → view one expense → **account settings: change display name, change password** → sign out.
