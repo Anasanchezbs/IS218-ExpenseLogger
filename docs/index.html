@@ -40,9 +40,10 @@
 <header>
   <div class="wrap">
     <h1>Expense Logger — Research Notes</h1>
-    <p class="sub">IS218 Creative Project · Integrated Build · Ana Sanchez · Last updated December 1, 2026</p>
+    <p class="sub">IS218 Creative Project · Improve and Hand Off · Ana Sanchez · Last updated December 8, 2026</p>
     <nav>
-      <a href="#build"><strong>Integrated Build</strong></a>
+      <a href="#handoff"><strong>Improve and Hand Off</strong></a>
+      <a href="#build">Integrated Build</a>
       <a href="#slice">Review 2: working slice</a>
       <a href="#question">Question</a>
       <a href="#concepts">Concepts</a>
@@ -68,6 +69,51 @@
   Code repository: <a href="https://github.com/Anasanchezbs/IS218-ExpenseLogger">github.com/Anasanchezbs/IS218-ExpenseLogger</a> ·
   My career research site: <a href="https://anasanchezbs.github.io/is218-career-research/">Career research notes</a> · Portfolio: <a href="https://anasanchezbs.github.io/portfolio/">anasanchezbs.github.io/portfolio</a>
 </div>
+
+<h2 id="handoff">Improve and Hand Off (December 8, 2026)</h2>
+<div class="box">
+  <strong>Everything for this checkpoint:</strong>
+  App + repository: <a href="https://github.com/Anasanchezbs/IS218-ExpenseLogger">github.com/Anasanchezbs/IS218-ExpenseLogger</a> ·
+  Automated checks (CI): <a href="https://github.com/Anasanchezbs/IS218-ExpenseLogger/actions/workflows/tests.yml">GitHub Actions</a> ·
+  Tests: <a href="https://github.com/Anasanchezbs/IS218-ExpenseLogger/blob/main/CHECKS.md">CHECKS.md</a> ·
+  Reviewer issue: <span class="tag planned">planned</span> (link added after the in-class review) ·
+  Career research site: <a href="https://anasanchezbs.github.io/is218-career-research/">Career research notes</a>
+</div>
+
+<h3>Setup a classmate can follow</h3>
+<ol>
+  <li>Install Python 3.10 or newer (check with <code>python3 --version</code>). Nothing else is needed.</li>
+  <li>Download the code: <code>git clone https://github.com/Anasanchezbs/IS218-ExpenseLogger.git</code>, or use GitHub's green <strong>Code → Download ZIP</strong> button and unzip it.</li>
+  <li>In Terminal: <code>cd IS218-ExpenseLogger</code> then <code>python3 run.py</code></li>
+  <li>Open <a href="http://127.0.0.1:8000">http://127.0.0.1:8000</a> in a browser. To stop the app, press Ctrl+C in Terminal.</li>
+  <li>Optional: run the tests yourself with <code>python3 -m unittest -v</code></li>
+</ol>
+
+<h3>Reviewer task (no coaching)</h3>
+<p>"Create an account, add two expenses, sign out, sign back in and find them. Change your display name and your password, then sign in with the new password. Tell me anything confusing or anything you couldn't find."</p>
+<table>
+  <tr><th>Step</th><th>Result</th></tr>
+  <tr><td>Reviewer tries the task</td><td><span class="tag planned">planned</span> in class</td></tr>
+  <tr><td>Their GitHub issue</td><td><span class="tag planned">planned</span></td></tr>
+  <tr><td>My fix for one meaningful problem</td><td><span class="tag planned">planned</span></td></tr>
+  <tr><td>Reviewer repeats the same task</td><td><span class="tag planned">planned</span></td></tr>
+  <tr><td>Swap: I try my reviewer's project</td><td><span class="tag planned">planned</span> in class</td></tr>
+</table>
+
+<h3>Tests I actually ran</h3>
+<table>
+  <tr><th>Check</th><th>Status</th></tr>
+  <tr><td>30 unit tests: sign-up/sign-in, wrong password, second user can't see my expenses, expired session, same form saved twice, exact money math, display name and password changes, upgrading an older database</td><td><span class="tag observed">observed</span> all pass on Python 3.13 and 3.10 (December 1, 2026)</td></tr>
+  <tr><td>Real server run: sign up → save → sign out → stop and restart the server → sign in: expenses still there</td><td><span class="tag observed">observed</span> (December 1, 2026)</td></tr>
+  <tr><td><strong>Automated checks (CI):</strong> GitHub Actions runs every test on each push, on Python 3.10 and 3.12</td><td><span class="tag observed">observed</span> first run passed on both versions (<a href="https://github.com/Anasanchezbs/IS218-ExpenseLogger/actions/runs/48219541014">run log</a>, December 8, 2026)</td></tr>
+  <tr><td>A classmate's run on their own computer</td><td><span class="tag planned">planned</span></td></tr>
+</table>
+
+<h3>Design-pattern choice (short version)</h3>
+<p>For suggesting a category from a note, I compared a simple if/else function with the Strategy pattern (swappable "suggesters"). Run 1: Strategy scored 18/20 vs. 20/20 because the filler word "for" caused false matches; after the fix both scored 20/20. I kept Strategy only because it lets the app also learn from a student's own past choices without changing the web code. Details: <a href="https://github.com/Anasanchezbs/IS218-ExpenseLogger/blob/main/PATTERN-EXPERIMENT.md">PATTERN-EXPERIMENT.md</a>.</p>
+
+<h3>What AI helped with, and how it was checked</h3>
+<p>Claude (Anthropic) wrote most of the code, the tests and the CI file from my plan and decisions, and drafted these notes. How it was checked: the 30 tests, a real-server run with a restart, the CI run on GitHub, and file-by-file comparisons between the tested copy and GitHub. The checks caught two AI mistakes: the filler-word bug in the pattern experiment and a test-helper bug in the Integrated Build. The classmate review is the check that isn't done yet.</p>
 
 <h2 id="build">Integrated Build (December 1, 2026)</h2>
 <div class="box">
