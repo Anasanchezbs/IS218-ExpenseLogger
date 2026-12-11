@@ -52,24 +52,57 @@ def label_for(user):
 def page(title, body, user_label=None, csrf=None):
     nav = ""
     if user_label:
-        nav = (f"<nav><span>Signed in as {e(user_label)}</span> · <a href='/dashboard'>Dashboard</a> · "
-               f"<a href='/account'>Account settings</a> "
+        nav = (f"<nav class='links'><span class='who'>Signed in as {e(user_label)}</span>"
+               f"<a href='/dashboard'>Dashboard</a><a href='/account'>Account settings</a>"
                f"<form method='post' action='/logout' class='inline'><input type='hidden' name='csrf' value='{e(csrf)}'>"
-               f"<button type='submit'>Sign out</button></form></nav>")
+               f"<button type='submit' class='ghost'>Sign out</button></form></nav>")
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>{e(title)} · Expense Logger</title>
 <style>
-body{{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:20px;color:#1f2933}}
-nav{{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #ddd;padding-bottom:10px;margin-bottom:16px}}
-form.inline{{display:inline}} label{{display:block;margin-top:10px;font-weight:600}}
-input,select{{font:inherit;padding:6px 8px;width:100%;max-width:320px}}
-button{{font:inherit;padding:7px 14px;margin-top:12px;cursor:pointer}}
-.error{{background:#fde8e8;border:1px solid #f5b5b5;padding:8px 12px;border-radius:6px}}
-.ok{{background:#e7f6ef;border:1px solid #a9dcc4;padding:8px 12px;border-radius:6px}}
-table{{border-collapse:collapse;width:100%;margin-top:10px}} td,th{{border-bottom:1px solid #e3e3e3;padding:6px 8px;text-align:left}}
-.total{{font-size:1.4rem;font-weight:700}}
-small{{display:block;color:#52606d;margin-top:2px}}
-</style></head><body>{nav}{body}</body></html>"""
+:root{{--ink:#17233B;--muted:#5B6B82;--line:#E3E8F0;--bg:#F3F5F9;--card:#FFFFFF;--accent:#0E7C66;--accent-soft:#E3F4EF;--warn:#B42318;--warn-soft:#FDECEA}}
+*{{box-sizing:border-box}}
+body{{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}}
+header.top{{background:var(--ink);color:#fff}}
+header.top .bar{{max-width:1040px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}}
+.brand{{font-weight:800;font-size:1.15rem;letter-spacing:-.01em;color:#fff;text-decoration:none;display:flex;align-items:center;gap:10px;margin-right:auto}}
+.brand .dot{{width:28px;height:28px;border-radius:8px;background:var(--accent);display:inline-grid;place-items:center;font-size:.95rem}}
+nav.links{{display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:.95rem}}
+nav.links a{{color:#D7DEEA;text-decoration:none}} nav.links a:hover{{color:#fff;text-decoration:underline}}
+nav.links .who{{color:#9FB0C8}}
+main{{max-width:1040px;margin:0 auto;padding:32px 24px 56px}}
+h1{{font-size:1.9rem;letter-spacing:-.02em;margin:0 0 20px}} h2{{font-size:1.15rem;margin:0 0 14px}}
+a{{color:var(--accent)}}
+.card,form:not(.inline){{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 1px 2px rgba(23,35,59,.04),0 8px 24px rgba(23,35,59,.05)}}
+form:not(.inline){{margin-bottom:24px}}
+.card form:not(.inline){{border:0;box-shadow:none;padding:0;margin:0}}
+form.inline{{display:inline;margin:0}}
+label{{display:block;margin:14px 0 6px;font-weight:600;font-size:.92rem}}
+input,select{{font:inherit;padding:10px 12px;width:100%;border:1px solid #CBD3DF;border-radius:10px;background:#FBFCFE;color:var(--ink)}}
+input:focus,select:focus{{outline:3px solid #9AD8C8;outline-offset:1px;border-color:var(--accent)}}
+button{{font:inherit;font-weight:600;padding:11px 18px;margin-top:18px;cursor:pointer;border:0;border-radius:10px;background:var(--accent);color:#fff}}
+button:hover{{filter:brightness(1.08)}} button:focus-visible,a:focus-visible{{outline:3px solid #F2B705;outline-offset:2px}}
+button.ghost{{margin:0;padding:7px 14px;background:transparent;color:#fff;border:1px solid #4A5B78}}
+.error,.ok{{padding:12px 16px;border-radius:12px;margin:0 0 18px;font-weight:500}}
+.error{{background:var(--warn-soft);color:var(--warn);border:1px solid #F5C2BC}}
+.ok{{background:var(--accent-soft);color:#0B5C4C;border:1px solid #A9DCC9}}
+.ok a{{color:#0B5C4C;font-weight:700}}
+small{{display:block;color:var(--muted);margin-top:6px;font-size:.85rem}}
+.grid{{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start;margin-bottom:24px}}
+@media (max-width:760px){{.grid{{grid-template-columns:1fr}}}}
+.summary h2{{color:var(--muted);font-size:.95rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em}}
+.total{{display:block;font-size:2.8rem;font-weight:800;letter-spacing:-.03em;color:var(--ink);margin-top:4px}}
+ul.cats{{list-style:none;padding:0;margin:18px 0 0}}
+ul.cats li{{margin:12px 0 0;font-size:.95rem}}
+ul.cats .row{{display:flex;justify-content:space-between}} ul.cats .amt{{font-weight:700}}
+ul.cats .track{{height:8px;background:#EDF1F6;border-radius:99px;margin-top:6px;overflow:hidden}}
+ul.cats .fill{{height:100%;background:var(--accent);border-radius:99px}}
+table{{border-collapse:collapse;width:100%}} th,td{{padding:12px 10px;text-align:left;border-bottom:1px solid var(--line)}}
+th{{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}}
+tr:last-child td{{border-bottom:0}} td:nth-child(4),th:nth-child(4){{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}}
+td:nth-child(2){{color:var(--muted)}} td a{{text-decoration:none;font-weight:600}}
+.narrow{{max-width:440px;margin:24px auto 0}}
+.empty{{color:var(--muted)}}
+</style></head><body><header class="top"><div class="bar"><a class="brand" href="/"><span class="dot">$</span>Expense Logger</a>{nav}</div></header><main>{body}</main></body></html>"""
 
 
 class App:
@@ -187,11 +220,11 @@ class App:
         err = f"<p class='error' role='alert'>{e(error)}</p>" if error else ""
         err += f"<p class='ok' role='status'>{e(notice)}</p>" if notice else ""
         hint = "<small>At least 8 characters.</small>" if kind == "signup" else ""
-        return page(title, f"""<h1>{title}</h1>{err}
+        return page(title, f"""<div class="narrow"><h1>{title}</h1>{err}
 <form method="post" action="/{kind}">
 <label for="email">Email</label><input id="email" name="email" type="email" required value="{e(email)}">
 <label for="password">Password</label><input id="password" name="password" type="password" required>{hint}
-<br><button type="submit">{title}</button></form>{other}""")
+<button type="submit">{title}</button></form>{other}</div>""")
 
     def signup(self, conn, environ):
         f = self.form(environ)
@@ -237,14 +270,18 @@ class App:
             ok = f"<p class='ok' role='status'>Saved. <a href='/expenses/{saved_id}'>View expense #{saved_id}</a></p>"
         options = "<option value='auto'>Suggest for me (from the note)</option>" + "".join(
             f"<option{' selected' if values.get('category') == c else ''}>{c}</option>" for c in CATEGORIES)
-        table = "<p>No expenses yet. Add your first one above.</p>"
+        table = "<p class='empty'>No expenses yet. Add your first one above.</p>"
         if rows:
             table = "<table><tr><th>Date</th><th>Category</th><th>Note</th><th>Amount</th></tr>" + "".join(
                 f"<tr><td>{e(r['spent_on'])}</td><td>{e(r['category'])}</td>"
                 f"<td><a href='/expenses/{r['id']}'>{e(r['note']) or '(no note)'}</a></td>"
                 f"<td>{format_cents(r['amount_cents'])}</td></tr>" for r in rows) + "</table>"
-        cats = "".join(f"<li>{e(c['category'])}: {format_cents(c['cents'])}</li>" for c in by_cat)
+        cats = "".join(
+            f"<li><div class='row'><span>{e(c['category'])}</span><span class='amt'>{format_cents(c['cents'])}</span></div>"
+            f"<div class='track'><div class='fill' style='width:{round(100 * c['cents'] / total) if total else 0}%'></div></div></li>"
+            for c in by_cat)
         body = f"""<h1>{e(user['display_name'] + "'s" if user['display_name'] else "My")} expenses</h1>{err}{ok}
+<div class="grid"><div class="card"><h2>Add an expense</h2>
 <form method="post" action="/expenses">
 <input type="hidden" name="csrf" value="{e(session['csrf_token'])}">
 <input type="hidden" name="request_id" value="{e(new_token())}">
@@ -252,9 +289,10 @@ class App:
 <label for="spent_on">Date</label><input id="spent_on" name="spent_on" type="date" required value="{e(values.get('spent_on', today))}">
 <label for="note">Note</label><input id="note" name="note" maxlength="{MAX_NOTE}" placeholder="Chipotle lunch" value="{e(values.get('note', ''))}">
 <label for="category">Category</label><select id="category" name="category">{options}</select>
-<br><button type="submit">Save expense</button></form>
-<h2>Total: <span class="total">{format_cents(total)}</span></h2>
-<ul>{cats}</ul>{table}"""
+<button type="submit">Save expense</button></form></div>
+<div class="card summary"><h2>Total: <span class="total">{format_cents(total)}</span></h2>
+<ul class="cats">{cats}</ul></div></div>
+<div class="card"><h2>History</h2>{table}</div>"""
         return page("Dashboard", body, label_for(user), session["csrf_token"])
 
     def add_expense(self, conn, environ, user, session):
@@ -294,6 +332,7 @@ class App:
 <p><strong>Category:</strong> {e(row['category'])}<br><strong>Date:</strong> {e(row['spent_on'])}<br>
 <strong>Note:</strong> {e(row['note']) or '(none)'}<br><strong>Saved:</strong> {e(row['created_at'])} UTC</p>
 <p><a href="/dashboard">Back to dashboard</a></p>"""
+        body = f'<div class="card narrow" style="max-width:560px;margin:0">{body}</div>'
         return Response(page(f"Expense #{row['id']}", body, label_for(user), session["csrf_token"]))
 
     # ---- account settings ----
@@ -310,7 +349,7 @@ class App:
 <label for="display_name">Display name</label>
 <input id="display_name" name="display_name" maxlength="{MAX_NAME}" required value="{e(user['display_name'])}">
 <small>Shown at the top of your pages instead of your email. Up to {MAX_NAME} characters.</small>
-<br><button type="submit">Save name</button></form>
+<button type="submit">Save name</button></form>
 <h2>Change password</h2>{msg(pw_error, 'error')}{msg(pw_msg, 'ok')}
 <form method="post" action="/account/password">
 <input type="hidden" name="csrf" value="{csrf}">
@@ -318,7 +357,7 @@ class App:
 <label for="new_password">New password</label><input id="new_password" name="new_password" type="password" required>
 <small>At least 8 characters. Changing it signs you out everywhere.</small>
 <label for="confirm_password">Confirm new password</label><input id="confirm_password" name="confirm_password" type="password" required>
-<br><button type="submit">Change password</button></form>"""
+<button type="submit">Change password</button></form>"""
         return page("Account settings", body, label_for(user), session["csrf_token"])
 
     def change_name(self, conn, environ, user, session):
